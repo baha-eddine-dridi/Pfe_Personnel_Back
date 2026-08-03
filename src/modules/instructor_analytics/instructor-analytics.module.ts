@@ -18,6 +18,7 @@ import {
   FollowUpSession,
   FollowUpSessionSchema,
 } from "database/mongodb/models/follow-up-session"
+import { GamificationProfile, GamificationProfileSchema } from "database/mongodb/models/gamification-profile"
 import { Lesson, LessonSchema } from "database/mongodb/models/lesson"
 import {
   LessonProgress,
@@ -55,6 +56,7 @@ import { InstructorAnalyticsService } from "./instructor-analytics.service"
       { name: CourseModule.name, schema: ModuleSchema },
       { name: Enrollment.name, schema: EnrollmentSchema },
       { name: FollowUpSession.name, schema: FollowUpSessionSchema },
+      { name: GamificationProfile.name, schema: GamificationProfileSchema },
       { name: Lesson.name, schema: LessonSchema },
       { name: LessonProgress.name, schema: lessonProgressSchema },
       { name: QuizAnswer.name, schema: QuizAnswerSchema },

@@ -31,6 +31,7 @@ import { LoginModule } from "./auth/login/login.module"
 import { GetCategoryModule } from "./category/application/get_category/get-category.module"
 import { ListCategoriesModule } from "./category/application/list_categories/list-categories.module"
 import { GoogleCalendarModule } from "./google-calendar/google-calendar.module"
+import { GamificationModule } from "./gamification/gamification.module"
 import { HealthModule } from "./health/health.module"
 import { InstructorAnalyticsModule } from "./instructor_analytics/instructor-analytics.module"
 import { LearningRecommendationsModule } from "./learning_recommendations/learning-recommendations.module"
@@ -80,6 +81,7 @@ const cache = CacheModule.registerAsync({
     WaitlistModule,
     FollowUpSessionModule,
     GoogleCalendarModule,
+    GamificationModule,
     HealthModule,
     UploadModule,
     GetDashboardStatsModule,

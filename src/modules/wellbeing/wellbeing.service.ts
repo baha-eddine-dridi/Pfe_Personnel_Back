@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common"
 import { InjectModel } from "@nestjs/mongoose"
 import { Model, Types } from "mongoose"
+import { GamificationService } from "../gamification/gamification.service"
 
 import {
   WellbeingAssessment,
@@ -43,6 +44,7 @@ export class WellbeingService {
   constructor(
     @InjectModel(WellbeingAssessment.name)
     private readonly assessmentModel: Model<WellbeingAssessmentDocument>,
+    private readonly gamificationService: GamificationService,
   ) {}
 
   async getStatus(userId: string) {
@@ -103,6 +105,8 @@ export class WellbeingService {
       user: userObjectId,
       weekKey,
     })
+
+    void this.gamificationService.awardWellbeingSubmitted(userId, weekKey)
 
     return this.mapAssessment(created.toObject())
   }

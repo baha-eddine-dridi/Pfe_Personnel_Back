@@ -10,6 +10,7 @@ import {
   ModuleProgressSchema,
 } from "database/mongodb/models/module-progress"
 import { Repositories, UseCases } from "src/utils/constants"
+import { GamificationModule } from "src/modules/gamification/gamification.module"
 
 import { ProgressRepository } from "../../../../infrastructure/progress/progress.repository"
 import { CompleteLessonController } from "./complete-lesson.controller"
@@ -18,6 +19,7 @@ import { CompleteLessonHandler } from "./complete-lesson.handler"
 @Module({
   controllers: [CompleteLessonController],
   imports: [
+    GamificationModule,
     MongooseModule.forFeature([
       { name: LessonProgress.name, schema: lessonProgressSchema },
       { name: ModuleProgress.name, schema: ModuleProgressSchema },

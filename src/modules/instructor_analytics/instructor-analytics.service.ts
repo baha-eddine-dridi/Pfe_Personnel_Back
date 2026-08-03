@@ -1,4 +1,4 @@
-﻿import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common"
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common"
 import { InjectModel } from "@nestjs/mongoose"
 import { Model, Types } from "mongoose"
 
@@ -6,6 +6,7 @@ import { AttendanceRecord } from "../../../database/mongodb/models/attendance-re
 import { CohortInstructor } from "../../../database/mongodb/models/cohort-instructor"
 import { Enrollment } from "../../../database/mongodb/models/enrollment"
 import { FollowUpSession } from "../../../database/mongodb/models/follow-up-session"
+import { GamificationProfile } from "../../../database/mongodb/models/gamification-profile"
 import { Lesson } from "../../../database/mongodb/models/lesson"
 import { LessonProgress } from "../../../database/mongodb/models/lesson-progress"
 import { Module as CourseModule } from "../../../database/mongodb/models/module"
@@ -19,6 +20,7 @@ type StudentSummary = {
   email: string
   followUpPending: boolean
   fullName: string
+  gamification: { badgesCount: number; level: number; totalXp: number }
   lastActivityAt: Date | null
   progressRate: number
   quizAverage: number
@@ -72,6 +74,8 @@ export class InstructorAnalyticsService {
     private readonly quizAnswerModel: Model<QuizAnswer>,
     @InjectModel(FollowUpSession.name)
     private readonly followUpSessionModel: Model<FollowUpSession>,
+    @InjectModel(GamificationProfile.name)
+    private readonly gamificationProfileModel: Model<GamificationProfile>,
     @InjectModel(AttendanceRecord.name)
     private readonly attendanceRecordModel: Model<AttendanceRecord>,
     @InjectModel(WellbeingAssessment.name)
@@ -217,7 +221,7 @@ export class InstructorAnalyticsService {
       totalLessonsByStudent.set(studentKey, (totalLessonsByStudent.get(studentKey) ?? 0) + (totalLessonsByCourse.get(String(row.course._id)) ?? 0))
     })
 
-    const [lessonProgress, quizAnswers, wellbeing, scheduledFollowUps] = await Promise.all([
+    const [lessonProgress, quizAnswers, wellbeing, scheduledFollowUps, gamificationProfiles] = await Promise.all([
       this.lessonProgressModel
         .find({ course: { $in: courseIds }, student: { $in: studentIds } } as Record<string, unknown>)
         .select("student status completedAt updatedAt score")
@@ -242,6 +246,11 @@ export class InstructorAnalyticsService {
           status: "scheduled",
         } as Record<string, unknown>)
         .select("cohort")
+        .lean()
+        .exec(),
+      this.gamificationProfileModel
+        .find({ student: { $in: studentIds } } as Record<string, unknown>)
+        .select("student totalXp level badges")
         .lean()
         .exec(),
     ])
@@ -274,7 +283,17 @@ export class InstructorAnalyticsService {
       })
     })
 
+    const gamificationByStudent = new Map<string, { badgesCount: number; level: number; totalXp: number }>()
+    gamificationProfiles.forEach((item) => {
+      gamificationByStudent.set(String(item.student), {
+        badgesCount: item.badges?.length ?? 0,
+        level: item.level ?? 1,
+        totalXp: item.totalXp ?? 0,
+      })
+    })
+
     return {
+      gamificationByStudent,
       followUpCohortIds: new Set(scheduledFollowUps.map((item) => String(item.cohort))),
       lessonProgressByStudent,
       quizByStudent,
@@ -308,6 +327,7 @@ export class InstructorAnalyticsService {
         stressLevel: wellbeing?.stressLevel ?? null,
         studentId,
         wellbeingWeek: wellbeing?.weekKey ?? null,
+        gamification: aggregates.gamificationByStudent.get(studentId) ?? { badgesCount: 0, level: 1, totalXp: 0 },
       }
 
       if (!base.cohortNames.includes(row.cohort.name)) base.cohortNames.push(row.cohort.name)
@@ -327,12 +347,14 @@ export class InstructorAnalyticsService {
       averageQuiz: Math.round(students.reduce((sum, item) => sum + item.quizAverage, 0) / students.length),
       followUpPendingCount: students.filter((item) => item.followUpPending).length,
       highStressCount: students.filter((item) => ["high", "critical"].includes(String(item.stressLevel))).length,
+      averageXp: Math.round(students.reduce((sum, item) => sum + item.gamification.totalXp, 0) / students.length),
+      totalBadges: students.reduce((sum, item) => sum + item.gamification.badgesCount, 0),
       totalStudents: students.length,
     }
   }
 
   private emptyStats() {
-    return { averageProgress: 0, averageQuiz: 0, followUpPendingCount: 0, highStressCount: 0, totalStudents: 0 }
+    return { averageProgress: 0, averageQuiz: 0, averageXp: 0, followUpPendingCount: 0, highStressCount: 0, totalBadges: 0, totalStudents: 0 }
   }
 
   private async getLearningHistory(studentId: Types.ObjectId, courseIds: Types.ObjectId[]) {
@@ -459,3 +481,5 @@ export class InstructorAnalyticsService {
     return "unknown"
   }
 }
+
+

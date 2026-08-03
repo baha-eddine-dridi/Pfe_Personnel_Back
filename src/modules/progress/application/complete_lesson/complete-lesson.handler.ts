@@ -2,6 +2,7 @@ import { Inject } from "@nestjs/common"
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs"
 import { Effect } from "effect"
 import { Repositories } from "src/utils/constants"
+import { GamificationService } from "src/modules/gamification/gamification.service"
 
 import { LessonNotFoundError } from "../../../../domain/lesson/errors/lesson-not-found"
 import { LessonNotStartedError } from "../../../../domain/lesson_progress/errors/lesson-not-started"
@@ -13,6 +14,7 @@ export class CompleteLessonHandler implements ICommandHandler<CompleteLessonComm
   constructor(
     @Inject(Repositories.PROGRESS)
     private readonly progressRepository: ProgressRepository,
+    private readonly gamificationService: GamificationService,
   ) {}
 
   async execute(command: CompleteLessonCommand) {
@@ -50,6 +52,13 @@ export class CompleteLessonHandler implements ICommandHandler<CompleteLessonComm
       const updated = yield* _(progress.complete(lessonDetails.questionsCount))
 
       yield* _(self.progressRepository.save(updated))
+
+      yield* _(
+        Effect.catchAll(
+          Effect.tryPromise(() => self.gamificationService.awardLessonCompleted(command.studentId, command.lessonId)),
+          () => Effect.succeed(null),
+        ),
+      )
 
       const primitives = updated.toPrimitives()
 
