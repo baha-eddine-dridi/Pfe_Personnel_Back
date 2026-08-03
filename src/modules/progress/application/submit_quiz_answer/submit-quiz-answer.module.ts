@@ -18,6 +18,7 @@ import {
   QuizQuestionSchema,
 } from "database/mongodb/models/quiz-question"
 import { Repositories, UseCases } from "src/utils/constants"
+import { LearningRecommendationsModule } from "src/modules/learning_recommendations/learning-recommendations.module"
 
 import { ProgressRepository } from "../../../../infrastructure/progress/progress.repository"
 import { QuizRepository } from "../../../../infrastructure/quiz/quiz.repository"
@@ -27,6 +28,7 @@ import { SubmitQuizAnswerHandler } from "./submit-quiz-answer.handler"
 @Module({
   controllers: [SubmitQuizAnswerController],
   imports: [
+    LearningRecommendationsModule,
     MongooseModule.forFeature([
       { name: LessonProgress.name, schema: lessonProgressSchema },
       { name: ModuleProgress.name, schema: ModuleProgressSchema },

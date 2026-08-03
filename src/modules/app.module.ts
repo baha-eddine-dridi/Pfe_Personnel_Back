@@ -33,6 +33,7 @@ import { ListCategoriesModule } from "./category/application/list_categories/lis
 import { GoogleCalendarModule } from "./google-calendar/google-calendar.module"
 import { HealthModule } from "./health/health.module"
 import { InstructorAnalyticsModule } from "./instructor_analytics/instructor-analytics.module"
+import { LearningRecommendationsModule } from "./learning_recommendations/learning-recommendations.module"
 import { PlanModule } from "./plan/plan.module"
 import { CompleteLessonModule } from "./progress/application/complete_lesson/complete-lesson.module"
 import { GetProgressModule } from "./progress/application/get_progress/get-progress.module"
@@ -92,6 +93,7 @@ const cache = CacheModule.registerAsync({
     PlanModule,
     WellbeingModule,
     InstructorAnalyticsModule,
+    LearningRecommendationsModule,
   ],
   providers: [
     {

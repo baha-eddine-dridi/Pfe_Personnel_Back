@@ -13,6 +13,7 @@ import { mapDomainError } from "src/common/map-domain-error"
 import { ConfirmedGuard } from "src/guards/confirmed.guard"
 import { RoleGuard } from "src/guards/role.guard"
 
+import { LearningRecommendationsService } from "src/modules/learning_recommendations/learning-recommendations.service"
 import { SubmitQuizAnswerCommand } from "./submit-quiz-answer.command"
 
 type SubmitQuizAnswerBody = {
@@ -25,7 +26,10 @@ type SubmitQuizAnswerBody = {
 @UseGuards(new ConfirmedGuard())
 @UseGuards(RoleGuard("student"))
 export class SubmitQuizAnswerController {
-  constructor(private readonly commandBus: CommandBus) {}
+  constructor(
+    private readonly commandBus: CommandBus,
+    private readonly recommendationsService: LearningRecommendationsService,
+  ) {}
 
   @HttpCode(HttpStatus.OK)
   @Post("lessons/answer")
@@ -41,7 +45,10 @@ export class SubmitQuizAnswerController {
     const result = await this.commandBus.execute(command)
     const exit = await Effect.runPromiseExit(result)
 
-    if (Exit.isSuccess(exit)) return exit.value
+    if (Exit.isSuccess(exit)) {
+      void this.recommendationsService.refreshAfterQuizAnswer(userId)
+      return exit.value
+    }
 
     throw mapDomainError(exit.cause, "answerQuestion")
   }
