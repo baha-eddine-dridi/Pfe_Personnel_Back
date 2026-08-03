@@ -1,4 +1,4 @@
-import KeyvRedis from "@keyv/redis"
+﻿import KeyvRedis from "@keyv/redis"
 import { CacheModule } from "@nestjs/cache-manager"
 import {
   MiddlewareConsumer,
@@ -32,12 +32,14 @@ import { GetCategoryModule } from "./category/application/get_category/get-categ
 import { ListCategoriesModule } from "./category/application/list_categories/list-categories.module"
 import { GoogleCalendarModule } from "./google-calendar/google-calendar.module"
 import { HealthModule } from "./health/health.module"
+import { InstructorAnalyticsModule } from "./instructor_analytics/instructor-analytics.module"
 import { PlanModule } from "./plan/plan.module"
 import { CompleteLessonModule } from "./progress/application/complete_lesson/complete-lesson.module"
 import { GetProgressModule } from "./progress/application/get_progress/get-progress.module"
 import { StartLessonModule } from "./progress/application/start_lesson/start-lesson.module"
 import { SubmitQuizAnswerModule } from "./progress/application/submit_quiz_answer/submit-quiz-answer.module"
 import { UploadModule } from "./upload/upload.module"
+import { WellbeingModule } from "./wellbeing/wellbeing.module"
 import { RequestVoucherModule } from "./voucher_request/application/request_voucher/request-voucher.module"
 
 const config = ConfigModule.forRoot()
@@ -88,6 +90,8 @@ const cache = CacheModule.registerAsync({
     ListCategoriesModule,
     AiModule,
     PlanModule,
+    WellbeingModule,
+    InstructorAnalyticsModule,
   ],
   providers: [
     {
@@ -119,3 +123,5 @@ export class AppModule implements NestModule {
       .forRoutes({ method: RequestMethod.ALL, path: "*" })
   }
 }
+
+
