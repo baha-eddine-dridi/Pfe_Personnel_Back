@@ -76,6 +76,21 @@ type VoucherRejectedPayload = {
   fullName: string
 }
 
+type CertificationReviewRequestedPayload = {
+  courseTitle: string
+  email: string
+  fullName: string
+  studentEmail: string
+  studentName: string
+}
+
+type CertificateApprovedPayload = {
+  certificateNumber: string
+  courseTitle: string
+  email: string
+  fullName: string
+}
+
 const SENDER_DISPLAY_NAME = "OpusLab"
 
 @Injectable()
@@ -388,6 +403,63 @@ export class AzureEmailService {
     await poller.pollUntilDone()
   }
 
+  async sendCertificateApprovedEmail(
+    payload: CertificateApprovedPayload,
+  ): Promise<void> {
+    const poller = await this.client.beginSend({
+      content: {
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 620px; margin: 0 auto; color: #0f172a;">
+            <h2 style="color:#0ea5e9;">Votre certificat Opus Lab est disponible</h2>
+            <p>Bonjour <strong>${payload.fullName}</strong>,</p>
+            <p>Votre certification pour le cours <strong>${payload.courseTitle}</strong> a ete validee par votre instructor.</p>
+            <p>Numero du certificat : <strong>${payload.certificateNumber}</strong></p>
+            <p>Vous pouvez le telecharger depuis votre profil etudiant, section <strong>Mes certificats</strong>.</p>
+            <p style="color:#64748b;font-size:13px;">Opus Lab</p>
+          </div>
+        `,
+        plainText: `Bonjour ${payload.fullName}, votre certification pour le cours "${payload.courseTitle}" a ete validee. Numero: ${payload.certificateNumber}.`,
+        subject: "Certificat valide - Opus Lab",
+      },
+      recipients: {
+        to: [{ address: payload.email, displayName: payload.fullName }],
+      },
+      replyTo: [{ address: this.sender, displayName: SENDER_DISPLAY_NAME }],
+      senderAddress: this.sender,
+    })
+    await poller.pollUntilDone()
+  }
+
+  async sendCertificationReviewRequestedEmail(
+    payload: CertificationReviewRequestedPayload,
+  ): Promise<void> {
+    const poller = await this.client.beginSend({
+      content: {
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 620px; margin: 0 auto; color: #0f172a;">
+            <h2 style="color:#0ea5e9;">Validation certification demandee</h2>
+            <p>Bonjour <strong>${payload.fullName}</strong>,</p>
+            <p>L'etudiant <strong>${payload.studentName}</strong> a termine les conditions du cours <strong>${payload.courseTitle}</strong> et demande une validation de certification.</p>
+            <ul>
+              <li>Etudiant : ${payload.studentName}</li>
+              <li>Email : ${payload.studentEmail}</li>
+              <li>Cours : ${payload.courseTitle}</li>
+            </ul>
+            <p>Merci de verifier son suivi dans votre dashboard instructor, puis d'approuver ou refuser la certification.</p>
+            <p style="color:#64748b;font-size:13px;">Opus Lab</p>
+          </div>
+        `,
+        plainText: `${payload.studentName} demande une validation certification pour le cours "${payload.courseTitle}". Verifiez son profil dans le dashboard instructor.`,
+        subject: "Validation certification demandee - Opus Lab",
+      },
+      recipients: {
+        to: [{ address: payload.email, displayName: payload.fullName }],
+      },
+      replyTo: [{ address: this.sender, displayName: SENDER_DISPLAY_NAME }],
+      senderAddress: this.sender,
+    })
+    await poller.pollUntilDone()
+  }
   async sendWelcomeEmail(payload: NewUserEmailPayload): Promise<void> {
     const poller = await this.client.beginSend({
       content: {
@@ -404,3 +476,4 @@ export class AzureEmailService {
     await poller.pollUntilDone()
   }
 }
+

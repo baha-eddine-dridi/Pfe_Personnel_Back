@@ -1,4 +1,4 @@
-﻿import KeyvRedis from "@keyv/redis"
+import KeyvRedis from "@keyv/redis"
 import { CacheModule } from "@nestjs/cache-manager"
 import {
   MiddlewareConsumer,
@@ -30,6 +30,7 @@ import { AiModule } from "./ai/ai.module"
 import { LoginModule } from "./auth/login/login.module"
 import { GetCategoryModule } from "./category/application/get_category/get-category.module"
 import { ListCategoriesModule } from "./category/application/list_categories/list-categories.module"
+import { CertificationModule } from "./certification/certification.module"
 import { GoogleCalendarModule } from "./google-calendar/google-calendar.module"
 import { GamificationModule } from "./gamification/gamification.module"
 import { HealthModule } from "./health/health.module"
@@ -74,6 +75,7 @@ const cache = CacheModule.registerAsync({
     VoucherModule,
     VoucherRequestModule,
     BankTransferModule,
+    CertificationModule,
     RequestVoucherModule,
     ProgressModule,
     UserModule,
@@ -127,5 +129,7 @@ export class AppModule implements NestModule {
       .forRoutes({ method: RequestMethod.ALL, path: "*" })
   }
 }
+
+
 
 

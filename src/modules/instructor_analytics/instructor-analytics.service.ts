@@ -110,7 +110,7 @@ export class InstructorAnalyticsService {
     const [learningHistory, quizHistory, followUps, attendance, wellbeingHistory] = await Promise.all([
       this.getLearningHistory(studentObjectId, courseIds),
       this.getQuizHistory(studentObjectId, courseIds),
-      this.getFollowUps(enrollments.map((row) => row.cohort._id)),
+      this.getFollowUps(enrollments.map((row) => row.cohort._id), studentObjectId),
       this.getAttendance(studentObjectId),
       this.getWellbeingHistory(studentObjectId),
     ])
@@ -381,14 +381,38 @@ export class InstructorAnalyticsService {
     ]).exec()
   }
 
-  private async getFollowUps(cohortIds: Types.ObjectId[]) {
-    return this.followUpSessionModel
+  private async getFollowUps(cohortIds: Types.ObjectId[], studentId: Types.ObjectId) {
+    const sessions = await this.followUpSessionModel
       .find({ cohort: { $in: cohortIds }, deletedAt: { $exists: false } } as Record<string, unknown>)
       .select("title scheduledAt endAt status meetingLink replayAvailable")
       .sort({ scheduledAt: -1 })
       .limit(10)
       .lean()
       .exec()
+
+    const sessionIds = sessions.map((session) => session._id as Types.ObjectId)
+    const attendanceRows = sessionIds.length === 0
+      ? []
+      : await this.attendanceRecordModel
+          .find({ followUpSession: { $in: sessionIds }, student: studentId } as Record<string, unknown>)
+          .select("followUpSession markedAt status")
+          .lean()
+          .exec()
+    const attendanceBySession = new Map(attendanceRows.map((row) => [String(row.followUpSession), row]))
+
+    return sessions.map((session) => {
+      const attendance = attendanceBySession.get(String(session._id))
+
+      return {
+        ...session,
+        attendance: attendance
+          ? {
+              markedAt: attendance.markedAt ?? null,
+              status: attendance.status,
+            }
+          : null,
+      }
+    })
   }
 
   private async getAttendance(studentId: Types.ObjectId) {
